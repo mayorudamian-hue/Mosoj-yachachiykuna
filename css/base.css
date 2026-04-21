@@ -1,0 +1,26 @@
+/* css/base.css */
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: 'Nunito', sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    /* Mobile first */
+    min-height: 100vh;
+    overflow-x: hidden;
+    padding-bottom: 70px; /* Space for bottom nav */
+}
+
+h1, h2, h3, h4, h5, h6 {
+    font-family: 'Fraunces', serif;
+    font-weight: 900;
+}
+
+a {
+    color: var(--bolivia-red);
+    text-decoration: none;
+}

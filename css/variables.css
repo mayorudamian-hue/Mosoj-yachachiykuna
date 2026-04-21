@@ -1,0 +1,31 @@
+/* css/variables.css */
+:root {
+  /* Paleta Boliviana 🇧🇴 */
+  --bolivia-red: #C8102E;
+  --bolivia-red-dark: #A00D24;
+  --bolivia-yellow: #F4C115;
+  --bolivia-yellow-dark: #D4A30B;
+  --bolivia-green: #007A33;
+  --bolivia-green-dark: #005F27;
+  
+  /* Colores base y papel */
+  --ink: #1a1208;
+  --paper: #fdf6e8;
+  --cream: #f5ead0;
+  --border: #d6c89a;
+  
+  /* Detalles */
+  --gold: #c8820a;
+  --gold-dark: #8a5800;
+  --blue: #1a5fa8;
+  --blue-light: #eaf3ff;
+  --blue-mid: #a8cff5;
+
+  /* Sombras */
+  --shadow: rgba(26,18,8,0.12);
+  --duo-shadow-red: 0 4px 0 var(--bolivia-red-dark);
+  --duo-shadow-green: 0 4px 0 var(--bolivia-green-dark);
+  --duo-shadow-yellow: 0 4px 0 var(--bolivia-yellow-dark);
+  --duo-shadow-border: 0 4px 0 var(--border);
+  --duo-shadow-ink: 0 4px 0 #000;
+}
