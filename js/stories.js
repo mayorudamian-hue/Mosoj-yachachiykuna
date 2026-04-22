@@ -20,8 +20,12 @@ const STORIES = {
         
         container.innerHTML = this.data.map((story, i) => {
             const isCompleted = completed[story.id];
-            // Desbloqueado si es el primero o si el anterior está completado
-            const isUnlocked = i === 0 || completed[this.data[i-1].id];
+            const previousPart = this.data.find(candidate =>
+                candidate.section === story.section &&
+                candidate.part === story.part - 1
+            );
+            // Desbloqueado si es la primera parte de su sección o si la parte anterior de esa misma historia ya fue completada
+            const isUnlocked = story.part === 1 || (previousPart && completed[previousPart.id]);
             
             const cardClass = `story-card ${isCompleted ? 'completed' : ''} ${!isUnlocked ? 'locked' : ''}`;
             const onclickStr = isUnlocked ? `STORIES.playStory(${i})` : '';
@@ -49,14 +53,14 @@ const STORIES = {
     // Reproductor
     currentStory: null,
     currentSceneIndex: 0,
-    sessionLives: 3,
+    sessionLives: 5,
     overrideCount: 5,
     speakerSides: {},
 
     playStory(index) {
         this.currentStory = this.data[index];
         this.currentSceneIndex = 0;
-        this.sessionLives = 3;
+        this.sessionLives = 5;
         this.overrideCount = 5;
         this.speakerSides = {};
 
@@ -155,10 +159,12 @@ const STORIES = {
         opts.forEach(opt => opt.style.pointerEvents = 'none');
         
         if (selected === correct) {
+            if (typeof AUDIO !== 'undefined') AUDIO.playSuccess();
             document.getElementById(`story-opt-${selected}`).style.background = 'var(--bolivia-green)';
             document.getElementById(`story-opt-${selected}`).style.color = 'white';
             setTimeout(() => this.nextScene(), 1000);
         } else {
+            if (typeof AUDIO !== 'undefined') AUDIO.playError();
             document.getElementById(`story-opt-${selected}`).style.background = 'var(--bolivia-red)';
             document.getElementById(`story-opt-${selected}`).style.color = 'white';
             document.getElementById(`story-opt-${correct}`).style.background = 'var(--bolivia-green)';
@@ -206,7 +212,7 @@ const STORIES = {
         `;
         const box = document.createElement('div');
         box.style.cssText = `
-            background: white; padding: 24px; border-radius: 20px; text-align: center; width: 90%; max-width: 400px;
+            background: var(--paper); padding: 24px; border-radius: 20px; text-align: center; width: 90%; max-width: 400px;
             border: 4px solid ${isError ? 'var(--bolivia-red)' : 'var(--bolivia-green)'};
             box-shadow: 0 10px 25px rgba(0,0,0,0.5);
             animation: popIn 0.3s ease-out forwards;

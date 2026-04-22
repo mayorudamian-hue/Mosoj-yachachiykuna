@@ -272,9 +272,11 @@ const PATH = {
     unlockAll() {
         if (!window.STATE) return;
         
-        // Desbloquear todas las unidades y estrellas
+        // Desbloquear solo las unidades reales; los nodos de repaso se habilitan por progresión normal.
         this.pathNodes.forEach(node => {
-            window.STATE.unitProgress[node.name] = true;
+            if (node.type === 'unit') {
+                window.STATE.unitProgress[node.name] = true;
+            }
         });
         
         window.STATE.save();
@@ -359,7 +361,19 @@ const PATH = {
         this.renderExercise();
     },
 
+    getSentenceExample(item) {
+        if (!item || !item.sentences) return null;
+        if (Array.isArray(item.sentences)) {
+            return item.sentences.find(sentence => sentence && typeof sentence.text === 'string') || null;
+        }
+        if (typeof item.sentences === 'object' && typeof item.sentences.text === 'string') {
+            return item.sentences;
+        }
+        return null;
+    },
+
     generateRandomQuestion(item, avoidMode = null, withHint = false, isMistake = false) {
+        const sentenceExample = this.getSentenceExample(item);
         const baseWeights = {
             "input": 10,
             "choice": 40,
@@ -368,7 +382,7 @@ const PATH = {
         };
         
         let validModes = ["choice", "input"];
-        if (item.sentences && item.sentences.text) {
+        if (sentenceExample) {
             validModes.push("complete");
             validModes.push("order");
         }
@@ -405,7 +419,7 @@ const PATH = {
             return { item, mode, type: 'input', q: `${mistakeHtml}<br>Traduce: "${item.translation}" ${hintHtml}`, correct: item.verb };
         }
         else if (mode === "complete") {
-            const sentenceQ = item.sentences.text;
+            const sentenceQ = sentenceExample.text;
             let hiddenWord = item.verb;
             const words = sentenceQ.split(' ');
             if (!sentenceQ.includes(hiddenWord)) {
@@ -419,12 +433,12 @@ const PATH = {
                 if (w.verb !== hiddenWord) wrongOpts.push(w.verb);
             }
             const opts = [...wrongOpts, hiddenWord].sort(() => 0.5 - Math.random());
-            return { item, mode, type: 'choice', q: `${mistakeHtml}<br>Completa: ${blanked} <br><small style="color:#666">(${item.sentences.trans})</small> ${hintHtml}`, options: opts, correct: opts.indexOf(hiddenWord) };
+            return { item, mode, type: 'choice', q: `${mistakeHtml}<br>Completa: ${blanked} <br><small style="color:#666">(${sentenceExample.trans || ''})</small> ${hintHtml}`, options: opts, correct: opts.indexOf(hiddenWord) };
         }
         else if (mode === "order") {
-            const tokens = item.sentences.text.split(' ').filter(t => t.trim() !== '');
+            const tokens = sentenceExample.text.split(' ').filter(t => t.trim() !== '');
             const shuffled = [...tokens].sort(() => 0.5 - Math.random());
-            return { item, mode, type: 'order', q: `${mistakeHtml}<br>Ordena: "${item.sentences.trans}" ${hintHtml}`, tokens: shuffled, correctStr: item.sentences.text };
+            return { item, mode, type: 'order', q: `${mistakeHtml}<br>Ordena: "${sentenceExample.trans || ''}" ${hintHtml}`, tokens: shuffled, correctStr: sentenceExample.text };
         }
     },
 

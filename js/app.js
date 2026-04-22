@@ -1,19 +1,51 @@
 /* js/app.js */
 document.addEventListener('DOMContentLoaded', () => {
+    // Timer Logic
+    let isTabActive = true;
+    document.addEventListener("visibilitychange", () => {
+        isTabActive = !document.hidden;
+    });
+
+    setInterval(() => {
+        if (isTabActive && typeof STATE !== 'undefined') {
+            STATE.updateStudyTime(1);
+        }
+    }, 1000);
+
+    // Auto-save time on exit
+    window.addEventListener('beforeunload', () => {
+        if (typeof STATE !== 'undefined') STATE.saveTimeOnly();
+    });
+
     // Nav Logic
     const navBtns = document.querySelectorAll('.nav-btn');
     const sections = document.querySelectorAll('.view-section');
 
     navBtns.forEach(btn => {
         btn.addEventListener('click', () => {
-            // Remove active from all
-            navBtns.forEach(b => b.classList.remove('active'));
-            sections.forEach(s => s.classList.remove('active'));
-
-            // Add active to clicked
-            btn.classList.add('active');
             const targetId = btn.getAttribute('data-target');
-            document.getElementById(targetId).classList.add('active');
+            const targetSection = document.getElementById(targetId);
+            const currentSection = document.querySelector('.view-section.active');
+
+            if (targetSection === currentSection) return;
+
+            // Actualizar botones de navegación inmediatamente
+            navBtns.forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+
+            // Efecto de desvanecimiento coordinado
+            if (currentSection) {
+                currentSection.style.opacity = '0';
+                setTimeout(() => {
+                    sections.forEach(s => s.classList.remove('active'));
+                    targetSection.classList.add('active');
+                    targetSection.style.opacity = '0';
+                    targetSection.offsetHeight; // Forzar reflujo para disparar la animación de entrada
+                    targetSection.style.opacity = '1';
+                }, 250); // Debe coincidir con --transition-speed (0.3s) aproximadamente
+            } else {
+                targetSection.classList.add('active');
+            }
         });
     });
 

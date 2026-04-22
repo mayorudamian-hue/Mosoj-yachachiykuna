@@ -13,7 +13,7 @@ base_path = r'c:\Users\Usuario\Desktop\Apps\Yachakuna\data'
 
 for filename in files:
     file_path = os.path.join(base_path, filename)
-    with open(file_path, 'r', encoding='utf-8') as f:
+    with open(file_path, 'r', encoding='utf-8-sig') as f:
         data = json.load(f)
         # Algunos archivos pueden ser listas directas, otros pueden tener una estructura
         if isinstance(data, list):

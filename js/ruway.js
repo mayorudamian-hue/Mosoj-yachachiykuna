@@ -1,33 +1,89 @@
 /* Lógica importada de Ruway.html */
+// ——— CONFIGURACIÓN DE OBJETIVOS ———
+const RUWAY_TARGETS = {
+  gb1: [
+    { q: "kayqa uj wallpa.", es: "Esta es una gallina." },
+    { q: "chayqa uj sach'a.", es: "Ese es un árbol." },
+    { q: "jaqayqa uj anka.", es: "Aquel es un águila." },
+    { q: "kaykunaqa wallpas.", es: "Estas son gallinas." },
+    { q: "¿kayqa uj runachu?", es: "¿Esta es una persona?" },
+    { q: "chaykunaqa mana sach'aschu.", es: "Esos no son árboles." }
+  ],
+  gb2: [
+    { q: "noqaqa phiñasqa kashani.", es: "Yo estoy enojado/a." },
+    { q: "qanqa kusisqa kashanki.", es: "Tú estás contento/a." },
+    { q: "payqa llakisqa.", es: "Él/ella está triste." },
+    { q: "paykunaqa kusisqa kashanku.", es: "Ellos/as están contentos/as." },
+    { q: "noqaykoqa sayk'usqa kashayku.", es: "Nosotros (excl.) estamos cansados." },
+    { q: "¿payqa phiñasqachu?", es: "¿Él/ella está enojado/a?" }
+  ]
+};
+
 // ——— TABS ———
 // ——— TABS ———
 function switchTab(tab) {
+  const target = document.getElementById('tab-' + tab);
+  if (!target) return;
   document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-  document.getElementById('tab-' + tab).classList.add('active');
+  target.classList.add('active');
   document.querySelectorAll('.tab-btn').forEach(b => {
     const txt = b.textContent.toLowerCase();
     if (tab === 'constructores' && txt.includes('constructor')) b.classList.add('active');
-    if (tab === 'referencia' && txt.includes('referencia')) b.classList.add('active');
-    if (tab === 'practica' && txt.includes('práctica')) b.classList.add('active');
   });
-  if (tab === 'referencia') renderGrammarHub();
-  if (tab === 'practica') renderPractica();
+}
+
+function renderTargetSentences(builderId) {
+    const container = document.getElementById(`${builderId}-targets`);
+    if (!container) return;
+    
+    const targets = RUWAY_TARGETS[builderId] || [];
+    const completed = STATE.completedRuwayChallenges || [];
+
+    container.innerHTML = `
+        <div class="target-header">🎯 Oraciones Objetivo</div>
+        <div class="target-grid">
+            ${targets.map(target => {
+                const isDone = completed.includes(target.q.toLowerCase());
+                return `
+                    <div class="target-item ${isDone ? 'done' : ''}">
+                        <span class="target-check">${isDone ? '✅' : '⭕'}</span>
+                        <div class="target-texts">
+                            <div class="target-q">${target.q}</div>
+                            <div class="target-es">${target.es}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('')}
+        </div>
+    `;
+}
+
+function validateRuway(builderId) {
+    let current = "";
+    if (builderId === 'gb1') current = buildGrammarSentences(grammarBuilderState).qSentence;
+    if (builderId === 'gb2') current = buildGrammarBuilder2Sentence(grammarBuilder2State).qSentence;
+
+    const targets = RUWAY_TARGETS[builderId] || [];
+    const isCorrect = targets.some(t => t.q.toLowerCase() === current.toLowerCase());
+
+    if (isCorrect) {
+        if (typeof AUDIO !== 'undefined') AUDIO.playSuccess();
+        const isNew = STATE.addRuwayXP(current);
+        if (isNew) {
+            showRuwayFeedback(builderId, "¡Excelente! Has construido una oración objetivo. +15 XP", "correct");
+            renderTargetSentences(builderId);
+        } else {
+            showRuwayFeedback(builderId, "Oración correcta, pero ya ganaste XP por ella.", "info");
+        }
+    } else {
+        if (typeof AUDIO !== 'undefined') AUDIO.playError();
+        showRuwayFeedback(builderId, "Oración válida, pero intenta construir uno de los objetivos.", "wrong");
+    }
 }
 
 // ——— GRAMMAR HUB DATA ———
 // sectionGrammar ya está definido en data/grammar_data.js
-
-function renderGrammarHub() {
-  const c = document.getElementById('grammarHubContainer');
-  if (!c) return;
-  c.innerHTML = sectionGrammar.map((g, i) => `
-    <details class="grammar-hub-item" ${i === 0 ? 'open' : ''}>
-      <summary class="grammar-hub-summary">${g.title}</summary>
-      <div class="grammar-hub-content">${g.html}</div>
-    </details>
-  `).join('');
-}
 
 // ═══════════════════════════════════════════════
 // BUILDER 2 — Pronombres + Estado de ánimo
@@ -100,8 +156,8 @@ function newExample2() {
     question: Math.random() < 0.4
   };
   const built = buildGrammarBuilder2Sentence(snap);
-  const el = document.getElementById('gb2-example-text');
-  if (el) el.innerHTML = `<span style="color:var(--blue);font-size:18px;">${built.qSentence}</span><br><span style="color:#6a5c44;font-size:14px;font-weight:500;">${built.esSentence}</span>`;
+  const el = document.getElementById('gb2-example-text'); 
+  if (el) el.innerHTML = `<span style="color:var(--blue);font-size:18px;">${built.qSentence}</span><br><span style="color:var(--ink-light);font-size:14px;font-weight:500;">${built.esSentence}</span>`;
 }
 
 function initGrammarBuilder2() {
@@ -113,6 +169,7 @@ function initGrammarBuilder2() {
     });
   });
   updateGrammarBuilder2Preview();
+  renderTargetSentences('gb2');
 }
 
 // ═══════════════════════════════════════════════
@@ -207,8 +264,8 @@ function newExample1() {
     plural: Math.random() < 0.4, negative: Math.random() < 0.4, question: Math.random() < 0.4
   };
   const built = buildGrammarSentences(snap);
-  const el = document.getElementById('gb1-example-text');
-  if (el) el.innerHTML = `<span style="color:var(--gold-dark);font-size:18px;">${built.qSentence}</span><br><span style="color:#6a5c44;font-size:14px;font-weight:500;">${built.esSentence}</span>`;
+  const el = document.getElementById('gb1-example-text'); 
+  if (el) el.innerHTML = `<span style="color:var(--gold-dark);font-size:18px;">${built.qSentence}</span><br><span style="color:var(--ink-light);font-size:14px;font-weight:500;">${built.esSentence}</span>`;
 }
 
 function initGrammarBuilder() {
@@ -220,6 +277,7 @@ function initGrammarBuilder() {
     });
   });
   updateGrammarBuilderPreview();
+  renderTargetSentences('gb1');
 }
 
 // ═══════════════════════════════════════════════
@@ -1269,9 +1327,19 @@ document.addEventListener('DOMContentLoaded', () => {
   initYanapaBuilder();
   initPosesivos();
   initVerbos();
-  initPracticaStorage();
   // CSS para hueco activo en sufijos
   const style = document.createElement('style');
   style.textContent = `.sufijo-slot.sf-focused { border-color: var(--blue) !important; background: var(--blue-light) !important; }`;
   document.head.appendChild(style);
 });
+
+function showRuwayFeedback(id, message, type) {
+  const el = document.getElementById(id + '-feedback');
+  if (!el) return;
+  el.textContent = message;
+  el.className = 'ruway-feedback ' + type;
+  el.style.display = 'block';
+  setTimeout(() => { 
+    el.style.display = 'none';
+  }, 4000);
+}

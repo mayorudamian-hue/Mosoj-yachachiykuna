@@ -96,12 +96,28 @@ const DICTIONARY = {
             console.error("Error loading dictionary data:", e);
         }
     },
+
+    normalizeText(value) {
+        return typeof value === 'string' ? value : '';
+    },
+
+    getSentenceExample(entry) {
+        if (!entry || !entry.sentences) return null;
+        if (Array.isArray(entry.sentences)) {
+            return entry.sentences.find(item => item && typeof item.text === 'string') || null;
+        }
+        if (typeof entry.sentences === 'object' && typeof entry.sentences.text === 'string') {
+            return entry.sentences;
+        }
+        return null;
+    },
     
     render(filter = '') {
         const container = document.getElementById('dict-container');
         if (!container) return;
         
         const progress = window.STATE ? window.STATE.unitProgress : {};
+        const normalizedFilter = filter.toLowerCase();
         container.innerHTML = '';
 
         // --- DASHBOARD SRS (ESTILO ANKI) ---
@@ -133,11 +149,13 @@ const DICTIONARY = {
         this.data.forEach((item, index) => {
             if (!item.unit) return;
             const unitName = item.unit.trim();
+            const verb = this.normalizeText(item.verb);
+            const translation = this.normalizeText(item.translation);
             
             const match = filter === '' || 
-                          item.verb.toLowerCase().includes(filter.toLowerCase()) || 
-                          item.translation.toLowerCase().includes(filter.toLowerCase()) ||
-                          unitName.toLowerCase().includes(filter.toLowerCase());
+                          verb.toLowerCase().includes(normalizedFilter) || 
+                          translation.toLowerCase().includes(normalizedFilter) ||
+                          unitName.toLowerCase().includes(normalizedFilter);
             
             if (match) {
                 if (!units[unitName]) units[unitName] = [];
@@ -173,6 +191,7 @@ const DICTIONARY = {
                 </div>
                 <div class="unit-content">
                     ${isUnlocked ? words.map(w => {
+                        const sentenceExample = this.getSentenceExample(w);
                         const imgUrl = this.IMAGE_MAPPING[w.verb] || w.image;
                         const isVerb = Array.isArray(w.tags) ? w.tags.includes('Verbo') : w.tags === 'Verbo';
                         const isAdj = Array.isArray(w.tags) ? w.tags.includes('Adjetivo') : w.tags === 'Adjetivo';
@@ -221,9 +240,9 @@ const DICTIONARY = {
                             <div class="word-text">
                                 <div class="word-q">${w.verb}</div>
                                  <div class="word-es">${w.translation}</div>
-                                ${w.sentences && w.sentences.text ? `
+                                ${sentenceExample ? `
                                     <div class="word-example">
-                                        ${w.sentences.text} ${this.getSentenceEmojis(w.sentences.text)} - <em>${w.sentences.trans}</em>
+                                        ${sentenceExample.text} ${this.getSentenceEmojis(sentenceExample.text)} - <em>${sentenceExample.trans || ''}</em>
                                     </div>
                                 ` : ''}
                             </div>

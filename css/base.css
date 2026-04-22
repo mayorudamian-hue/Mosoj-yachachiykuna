@@ -3,6 +3,7 @@
     box-sizing: border-box;
     margin: 0;
     padding: 0;
+    transition: background-color var(--transition-speed), color var(--transition-speed), border-color var(--transition-speed), box-shadow var(--transition-speed), opacity var(--transition-speed);
 }
 
 body {
@@ -13,6 +14,17 @@ body {
     min-height: 100vh;
     overflow-x: hidden;
     padding-bottom: 70px; /* Space for bottom nav */
+}
+
+/* Control de visibilidad de secciones con desvanecimiento */
+.view-section {
+    display: none;
+    opacity: 0;
+}
+
+.view-section.active {
+    display: block;
+    opacity: 1;
 }
 
 h1, h2, h3, h4, h5, h6 {

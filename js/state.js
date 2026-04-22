@@ -17,7 +17,10 @@ const STATE = {
     searchCount: 0,
     forumPosted: false,
     notifiedAchievements: [],
+    completedRuwayChallenges: [],
     pinnedUnits: [],
+    soundsEnabled: true,
+    theme: 'light',
 
     // Solo RAM (se restaura por sesión)
     lives: 3,
@@ -45,7 +48,10 @@ const STATE = {
             'rimay_SearchCount': 'searchCount',
             'rimay_ForumPosted': 'forumPosted',
             'rimay_NotifiedAch': 'notifiedAchievements',
-            'rimay_PinnedUnits': 'pinnedUnits'
+            'rimay_PinnedUnits': 'pinnedUnits',
+            'rimay_RuwayChallenges': 'completedRuwayChallenges',
+            'rimay_SoundsEnabled': 'soundsEnabled',
+            'rimay_Theme': 'theme'
         };
 
         for (let key in mappings) {
@@ -84,6 +90,9 @@ const STATE = {
         localStorage.setItem('rimay_ForumPosted', JSON.stringify(this.forumPosted));
         localStorage.setItem('rimay_NotifiedAch', JSON.stringify(this.notifiedAchievements));
         localStorage.setItem('rimay_PinnedUnits', JSON.stringify(this.pinnedUnits));
+        localStorage.setItem('rimay_RuwayChallenges', JSON.stringify(this.completedRuwayChallenges));
+        localStorage.setItem('rimay_SoundsEnabled', JSON.stringify(this.soundsEnabled));
+        localStorage.setItem('rimay_Theme', JSON.stringify(this.theme));
         
         this.updateUI();
     },
@@ -92,6 +101,20 @@ const STATE = {
         const streakEl = document.getElementById('streak-counter');
         if(streakEl) streakEl.textContent = this.streak;
         
+        const soundBtn = document.getElementById('toggle-sounds-btn');
+        if (soundBtn) {
+            soundBtn.textContent = this.soundsEnabled ? '🔊 Activados' : '🔇 Desactivados';
+            soundBtn.classList.toggle('active', this.soundsEnabled);
+            soundBtn.classList.toggle('muted', !this.soundsEnabled);
+        }
+
+        const themeBtn = document.getElementById('toggle-theme-btn');
+        if (themeBtn) {
+            themeBtn.textContent = this.theme === 'light' ? '🌙 Modo Oscuro' : '☀️ Modo Luz';
+        }
+
+        document.body.className = this.theme + '-mode';
+
         if (typeof ACHIEVEMENTS !== 'undefined') ACHIEVEMENTS.render();
         if (typeof PATH !== 'undefined') PATH.render();
         if (typeof STORIES !== 'undefined') STORIES.renderMenu();
@@ -103,6 +126,51 @@ const STATE = {
         this.xp += amount;
         this.logDailyXP(amount);
         this.save();
+    },
+
+    toggleSounds() {
+        this.soundsEnabled = !this.soundsEnabled;
+        this.save();
+    },
+
+    toggleTheme() {
+        this.theme = this.theme === 'light' ? 'dark' : 'light';
+        this.save();
+    },
+
+    // --- Lógica de Tiempo ---
+    updateStudyTime(seconds) {
+        this.studyTimeMs += (seconds * 1000);
+        this.logDailyTime(seconds);
+        const min = Math.floor((this.studyTimeMs / 1000) / 60);
+        const sec = Math.floor((this.studyTimeMs / 1000) % 60);
+        
+        const timerEl = document.getElementById('study-time');
+        if (timerEl) {
+            timerEl.textContent = `${min.toString().padStart(2, '0')}:${sec.toString().padStart(2, '0')}`;
+        }
+        
+        // Guardar automáticamente cada minuto de actividad
+        if (seconds % 60 === 0) this.save();
+    },
+
+    logDailyTime(seconds) {
+        const today = new Date().toISOString().split('T')[0];
+        if (!this.dailyLog[today]) {
+            this.dailyLog[today] = { xp: 0, timeMs: 0 };
+        }
+        this.dailyLog[today].timeMs += (seconds * 1000);
+    },
+
+    saveTimeOnly() {
+        this.save();
+    },
+
+    addRuwayXP(sentence) {
+        if (this.completedRuwayChallenges.includes(sentence)) return false;
+        this.completedRuwayChallenges.push(sentence);
+        this.addXP(15);
+        return true;
     },
 
     addStoryXP(storyId) {
@@ -156,11 +224,25 @@ const STATE = {
     // --- Rangos Unificados ---
     getRank() {
         const xp = this.xp;
-        if (xp < 100) return { name: "🌱 Qallarej", range: "0-99" };
-        if (xp < 200) return { name: "🌿 Purej", range: "100-199" };
-        if (xp < 900) return { name: "🔥 Yachakoj", range: "200-899" };
-        if (xp < 1200) return { name: "⭐ Yachachej", range: "900-1199" };
-        return { name: "👑 Yachayniyoj", range: "1200+" };
+        const thresholds = [
+            { name: "🌱 Qallarej", min: 0, max: 100 },
+            { name: "🌿 Purej", min: 100, max: 200 },
+            { name: "🔥 Yachakoj", min: 200, max: 900 },
+            { name: "⭐ Yachachej", min: 900, max: 1200 },
+            { name: "👑 Yachayniyoj", min: 1200, max: Infinity }
+        ];
+
+        let current = thresholds.find(t => xp < t.max) || thresholds[thresholds.length - 1];
+        const isMaxRank = current.max === Infinity;
+        const progress = isMaxRank ? 100 : ((xp - current.min) / (current.max - current.min)) * 100;
+        const needed = isMaxRank ? 0 : current.max - xp;
+
+        return {
+            name: current.name,
+            progress: progress,
+            needed: needed,
+            isMaxRank: isMaxRank
+        };
     }
 };
 
