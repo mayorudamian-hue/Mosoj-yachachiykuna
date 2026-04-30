@@ -111,6 +111,20 @@ const DICTIONARY = {
         }
         return null;
     },
+
+    getEntryImage(entry) {
+        if (!entry || typeof entry !== 'object') return '';
+        const candidates = [
+            entry.image,
+            entry.img,
+            entry.imageUrl,
+            entry.imageURL,
+            entry.image_url,
+            entry.imagen
+        ];
+        const image = candidates.find(v => typeof v === 'string' && v.trim() !== '');
+        return image ? image.trim() : '';
+    },
     
     render(filter = '') {
         const container = document.getElementById('dict-container');
@@ -364,27 +378,41 @@ const DICTIONARY = {
         
         // Imagen en el reverso con la misma lógica que el Diccionario
         const imgContainer = document.getElementById('srs-img-container');
-        const imgUrl = this.IMAGE_MAPPING[this.currentCard.verb] || this.currentCard.image;
-        
-        if (imgUrl) {
-            imgContainer.innerHTML = `<img src="${imgUrl}" style="max-width:120px; max-height:120px; border-radius:12px; border:2px solid var(--border); box-shadow: var(--duo-shadow-border);">`;
-        } else {
-            // Lógica de iconos fallback (la misma que en el render principal)
-            const quechuaText = (this.currentCard.verb || "").toLowerCase();
-            let icon = '📖';
-            if (quechuaText.includes('inti')) icon = '☀️';
-            else if (quechuaText.includes('para')) icon = '🌧️';
-            else if (quechuaText.includes('chiri')) icon = '❄️';
-            else if (quechuaText.includes('rupha')) icon = '🔥';
-            else if (quechuaText.includes('mayu')) icon = '🌊';
-            else if (quechuaText.includes('orqo')) icon = '🏔️';
-            else if (quechuaText.includes('alqo')) icon = '🐶';
-            else if (quechuaText.includes('mishi')) icon = '🐱';
-            else if (quechuaText.includes('wasi')) icon = '🏠';
-            else if (quechuaText.includes('maki')) icon = '✋';
-            else if (quechuaText.includes('chakra')) icon = '🌽';
-            
-            imgContainer.innerHTML = `<div style="font-size: 60px;">${icon}</div>`;
+        const imgUrl = this.IMAGE_MAPPING[this.currentCard.verb] || this.getEntryImage(this.currentCard);
+
+        // Lógica de iconos fallback (la misma que en el render principal)
+        const quechuaText = (this.currentCard.verb || "").toLowerCase();
+        let icon = '📖';
+        if (quechuaText.includes('inti')) icon = '☀️';
+        else if (quechuaText.includes('para')) icon = '🌧️';
+        else if (quechuaText.includes('chiri')) icon = '❄️';
+        else if (quechuaText.includes('rupha')) icon = '🔥';
+        else if (quechuaText.includes('mayu')) icon = '🌊';
+        else if (quechuaText.includes('orqo')) icon = '🏔️';
+        else if (quechuaText.includes('alqo')) icon = '🐶';
+        else if (quechuaText.includes('mishi')) icon = '🐱';
+        else if (quechuaText.includes('wasi')) icon = '🏠';
+        else if (quechuaText.includes('maki')) icon = '✋';
+        else if (quechuaText.includes('chakra')) icon = '🌽';
+
+        if (imgContainer) {
+            imgContainer.innerHTML = '';
+            if (imgUrl) {
+                const imgEl = document.createElement('img');
+                imgEl.src = imgUrl;
+                imgEl.style.maxWidth = '120px';
+                imgEl.style.maxHeight = '120px';
+                imgEl.style.borderRadius = '12px';
+                imgEl.style.border = '2px solid var(--border)';
+                imgEl.style.boxShadow = 'var(--duo-shadow-border)';
+                imgEl.alt = this.currentCard.verb || 'Ilustracion de vocabulario';
+                imgEl.addEventListener('error', () => {
+                    imgContainer.innerHTML = `<div style="font-size: 60px;">${icon}</div>`;
+                });
+                imgContainer.appendChild(imgEl);
+            } else {
+                imgContainer.innerHTML = `<div style="font-size: 60px;">${icon}</div>`;
+            }
         }
         
         document.getElementById('srs-speak').onclick = (e) => {
