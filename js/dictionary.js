@@ -1,15 +1,18 @@
 /* js/dictionary.js */
 const DICTIONARY = {
     data: [],
+    DATA_VERSION: window.APP_DATA_VERSION || '1.0.0',
     
     // Mapeo manual de imágenes para palabras clave (Verbos y Adjetivos)
     IMAGE_MAPPING: {
-        'Kusisqa': 'assets/images/vocab/kusisqa.png',
-        'Llakisqa': 'assets/images/vocab/llakisqa.png',
-        'Mikhuy': 'assets/images/vocab/mikhuy.png',
-        'Puriy': 'assets/images/vocab/puriy.png',
-        'Sayk\'usqa': 'assets/images/vocab/saykusqa.png',
-        'Phiñasqa': 'assets/images/vocab/phinasqa.png',
+        'kusisqa': 'assets/images/vocab/kusisqa.png',
+        'llakisqa': 'assets/images/vocab/llakisqa.png',
+        'mikhuy': 'assets/images/vocab/mikhuy.png',
+        'puriy': 'assets/images/vocab/puriy.png',
+        'saykusqa': 'assets/images/vocab/saykusqa.png',
+        'phinasqa': 'assets/images/vocab/phinasqa.png',
+        'onqosqa': 'assets/images/vocab/onqosqa.png',
+        'yarqhasqa': 'assets/images/vocab/yarqhasqa.png',
         // Se pueden añadir más aquí
     },
 
@@ -56,6 +59,14 @@ const DICTIONARY = {
         'yachachej': '👨‍🏫'
     },
 
+    EMOJI_PICKER_OPTIONS: [
+        '😊','😢','😠','😴','🤢','🤔','😎','❤️','👍','✨',
+        '🏠','🏫','🏢','🐶','🐱','🦊','🐦','🐴','🐑','🐮',
+        '☀️','🌧️','❄️','🔥','🏔️','🌊','🍎','🌽','🍞','🥔',
+        '🚶','🏃','🗣️','✍️','📖','👤','👥','👨','👩','👵',
+        '🚗','🚲','🚌','📚','💰','👕','⌚','🔑','🎨','🛠️'
+    ],
+
     getSentenceEmojis(text) {
         if (!text) return '';
         let emojis = '';
@@ -88,17 +99,72 @@ const DICTIONARY = {
 
     async init() {
         try {
-            // Usamos la variable global cargada desde unidades.js para evitar errores CORS
-            this.data = typeof DICTIONARY_DATA !== 'undefined' ? DICTIONARY_DATA : [];
+            const files = [
+                'data/Unidades_1_a_11.json',
+                'data/Unidades_12_a_22.json',
+                'data/unidades_23_a_33_1.json',
+                'data/unidades_34_a_45_v3.json'
+            ];
+            
+            const fetchPromises = files.map(file => 
+                // Versión estable por release para aprovechar caché del navegador
+                fetch(`${file}?v=${this.DATA_VERSION}`).then(res => res.ok ? res.json() : []).catch(() => [])
+            );
+
+            const allResults = await Promise.all(fetchPromises);
+            this.data = allResults.flat();
+            
+            // Publicamos en global para que PATH.js pueda acceder
+            window.DICTIONARY_DATA = this.data;
+            
             this.render();
             this.setupSearch();
+            
+            if (typeof PATH !== 'undefined') PATH.init();
+            if (typeof STORIES_DATA !== 'undefined') this.processStoryContext();
         } catch (e) {
             console.error("Error loading dictionary data:", e);
+            throw e; // Re-lanzamos para que la UI (refreshAllData) lo capture
         }
     },
 
     normalizeText(value) {
-        return typeof value === 'string' ? value : '';
+        if (typeof value !== 'string') return '';
+        return value
+            .normalize("NFD") // Descompone caracteres con tildes (ej: 'á' -> 'a' + '´')
+            .replace(/[\u0300-\u036f]/g, "") // Elimina los signos diacríticos
+            .toLowerCase();
+    },
+
+    escapeHtml(value) {
+        return String(value ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    },
+
+    highlightMatch(text, filter) {
+        if (typeof text !== 'string' || !filter || filter.trim() === '') return text;
+
+        const normalizedText = this.normalizeText(text);
+        const normalizedFilter = this.normalizeText(filter);
+        const filterLen = normalizedFilter.length;
+
+        if (filterLen === 0) return text;
+
+        let result = "";
+        let startIndex = 0;
+        let matchIndex = normalizedText.indexOf(normalizedFilter);
+
+        while (matchIndex !== -1) {
+            result += text.substring(startIndex, matchIndex);
+            result += `<mark>${text.substring(matchIndex, matchIndex + filterLen)}</mark>`;
+            startIndex = matchIndex + filterLen;
+            matchIndex = normalizedText.indexOf(normalizedFilter, startIndex);
+        }
+        return result + text.substring(startIndex);
     },
 
     getSentenceExample(entry) {
@@ -126,13 +192,62 @@ const DICTIONARY = {
         return image ? image.trim() : '';
     },
     
+    getFallbackIcon(word, tags) {
+        if (window.STATE && window.STATE.customEmojis && word) {
+            const custom = window.STATE.customEmojis[word.toLowerCase()];
+            if (custom) return custom;
+        }
+
+        const tagsArr = Array.isArray(tags) ? tags : (tags ? [tags] : []);
+        const isVerb = tagsArr.includes('Verbo');
+        const isAdj = tagsArr.includes('Adjetivo');
+        const isNat = tagsArr.includes('Naturaleza');
+        const isCli = tagsArr.includes('Clima');
+        const isFood = tagsArr.includes('Comida');
+        const isNum = tagsArr.includes('Número');
+        
+        let icon = '📖';
+        if (isVerb) icon = '⚡';
+        else if (isAdj) icon = '🎨';
+        else if (isNat) icon = '🏔️';
+        else if (isCli) icon = '☁️';
+        else if (isFood) icon = '🍎';
+        else if (isNum) icon = '🔢';
+
+        const quechuaText = (word || "").toLowerCase();
+        
+        if (quechuaText.includes('inti')) icon = '☀️';
+        else if (quechuaText.includes('para')) icon = '🌧️';
+        else if (quechuaText.includes('chiri')) icon = '❄️';
+        else if (quechuaText.includes('rupha')) icon = '🔥';
+        else if (quechuaText.includes('mayu')) icon = '🌊';
+        else if (quechuaText.includes('orqo')) icon = '🏔️';
+        else if (quechuaText.includes('phuyu')) icon = '☁️';
+        else if (quechuaText.includes('alqo')) icon = '🐶';
+        else if (quechuaText.includes('mishi')) icon = '🐱';
+        else if (quechuaText.includes('wasi')) icon = '🏠';
+        else if (quechuaText.includes('maki')) icon = '✋';
+        else if (quechuaText.includes('chakra')) icon = '🌽';
+        else if (quechuaText.includes('punku')) icon = '🚪';
+        else if (quechuaText.includes('rumi')) icon = '🪨';
+        else if (quechuaText.includes('atoj')) icon = '🦊';
+        else if (quechuaText.includes('yachachej')) icon = '👨‍🏫';
+        else if (quechuaText.includes('onqosqa')) icon = '🤒';
+        else if (quechuaText.includes('yarqhasqa')) icon = '🥣';
+
+        return icon;
+    },
+
     render(filter = '') {
         const container = document.getElementById('dict-container');
         if (!container) return;
         
         const progress = window.STATE ? window.STATE.unitProgress : {};
-        const normalizedFilter = filter.toLowerCase();
+        const normalizedFilter = this.normalizeText(filter);
         container.innerHTML = '';
+        
+
+        let totalResults = 0;
 
         // --- DASHBOARD SRS (ESTILO ANKI) ---
         const unlockedWordsCount = this.data.filter(item => item.unit && progress[item.unit.trim()]).length;
@@ -163,20 +278,28 @@ const DICTIONARY = {
         this.data.forEach((item, index) => {
             if (!item.unit) return;
             const unitName = item.unit.trim();
-            const verb = this.normalizeText(item.verb);
-            const translation = this.normalizeText(item.translation);
-            
+            const tagsStr = Array.isArray(item.tags) ? item.tags.join(' ') : (item.tags || '');
+
             const match = filter === '' || 
-                          verb.toLowerCase().includes(normalizedFilter) || 
-                          translation.toLowerCase().includes(normalizedFilter) ||
-                          unitName.toLowerCase().includes(normalizedFilter);
+                          this.normalizeText(item.verb).includes(normalizedFilter) || 
+                          this.normalizeText(item.translation).includes(normalizedFilter) ||
+                          this.normalizeText(item.definition || '').includes(normalizedFilter) ||
+                          this.normalizeText(unitName).includes(normalizedFilter) ||
+                          this.normalizeText(tagsStr).includes(normalizedFilter) ||
+                          this.normalizeText(item.storyContext).includes(normalizedFilter);
             
             if (match) {
                 if (!units[unitName]) units[unitName] = [];
                 item._id = index;
                 units[unitName].push(item);
+                totalResults++;
             }
         });
+
+        const countEl = document.getElementById('dict-results-count');
+        if (countEl) {
+            countEl.textContent = `(${totalResults})`;
+        }
 
         // Ordenar las unidades numéricamente (1, 2, 3...)
         const sortedUnitNames = Object.keys(units).sort((a, b) => {
@@ -200,63 +323,33 @@ const DICTIONARY = {
             
             group.innerHTML = `
                 <div class="unit-header" onclick="${isUnlocked ? "this.parentElement.classList.toggle('expanded')" : ""}">
-                    <span>${isUnlocked ? '📁' : '🔒'} ${isUnlocked ? unitName : 'Unidad Bloqueada'}</span>
+                    <span>${isUnlocked ? '📁' : '🔒'} ${isUnlocked ? this.highlightMatch(unitName, filter) : 'Unidad Bloqueada'}</span>
                     <span>${isUnlocked ? '▼' : ''}</span>
                 </div>
                 <div class="unit-content">
                     ${isUnlocked ? words.map(w => {
                         const sentenceExample = this.getSentenceExample(w);
-                        const imgUrl = this.IMAGE_MAPPING[w.verb] || w.image;
-                        const isVerb = Array.isArray(w.tags) ? w.tags.includes('Verbo') : w.tags === 'Verbo';
-                        const isAdj = Array.isArray(w.tags) ? w.tags.includes('Adjetivo') : w.tags === 'Adjetivo';
-                        const isNat = Array.isArray(w.tags) ? w.tags.includes('Naturaleza') : w.tags === 'Naturaleza';
-                        const isCli = Array.isArray(w.tags) ? w.tags.includes('Clima') : w.tags === 'Clima';
-                        const isFood = Array.isArray(w.tags) ? w.tags.includes('Comida') : w.tags === 'Comida';
-                        const isNum = Array.isArray(w.tags) ? w.tags.includes('Número') : w.tags === 'Número';
-                        
-                        // Icono por defecto basado en categoría si no hay imagen
-                        let defaultIcon = '📖';
-                        if (isVerb) defaultIcon = '⚡';
-                        if (isAdj) defaultIcon = '🎨';
-                        if (isNat) defaultIcon = '🏔️';
-                        if (isCli) defaultIcon = '☁️';
-                        if (isFood) defaultIcon = '🍎';
-                        if (isNum) defaultIcon = '🔢';
-                        
-                        // Emojis específicos o imágenes si no hay una imagen directa
-                        if (!imgUrl) {
-                            const quechuaText = w.verb.toLowerCase();
-                            
-                            // Detectar palabras clave incluso dentro de frases de negación
-                            if (quechuaText.includes('inti')) defaultIcon = '☀️';
-                            else if (quechuaText.includes('para')) defaultIcon = '🌧️';
-                            else if (quechuaText.includes('chiri')) defaultIcon = '❄️';
-                            else if (quechuaText.includes('rupha')) defaultIcon = '🔥';
-                            else if (quechuaText.includes('mayu')) defaultIcon = '🌊';
-                            else if (quechuaText.includes('orqo')) defaultIcon = '🏔️';
-                            else if (quechuaText.includes('phuyu')) defaultIcon = '☁️';
-                            else if (quechuaText.includes('alqo')) defaultIcon = '🐶';
-                            else if (quechuaText.includes('mishi')) defaultIcon = '🐱';
-                            else if (quechuaText.includes('wasi')) defaultIcon = '🏠';
-                            else if (quechuaText.includes('maki')) defaultIcon = '✋';
-                            else if (quechuaText.includes('chakra')) defaultIcon = '🌽';
-                            else if (quechuaText.includes('punku')) defaultIcon = '🚪';
-                            else if (quechuaText.includes('rumi')) defaultIcon = '🪨';
-                            else if (quechuaText.includes('atoj')) defaultIcon = '🦊';
-                            else if (quechuaText.includes('yachachej')) defaultIcon = '👨‍🏫';
-                        }
+                        // Búsqueda insensible a mayúsculas y tildes en el mapeo
+                        const imgUrl = this.IMAGE_MAPPING[this.normalizeText(w.verb)] || w.image;
+                        const fallbackIcon = this.getFallbackIcon(w.verb, w.tags);
+                        const escapedVerb = this.escapeHtml(w.verb);
+                        const escapedSentence = sentenceExample ? this.escapeHtml(sentenceExample.text) : '';
+                        const escapedSentenceTrans = sentenceExample ? this.escapeHtml(sentenceExample.trans || '') : '';
 
                         return `
                         <div class="word-item">
-                            <div class="word-thumb">
-                                ${imgUrl ? `<img src="${imgUrl}" alt="${w.verb}">` : defaultIcon}
+                            <div class="word-thumb" onclick="DICTIONARY.promptCustomEmoji(${w._id})" title="Cambiar emoji" style="cursor:pointer;">
+                                ${imgUrl ? `<img src="${imgUrl}" alt="${escapedVerb}" onerror="this.parentElement.innerHTML='${fallbackIcon}'">` : fallbackIcon}
                             </div>
                             <div class="word-text">
-                                <div class="word-q">${w.verb}</div>
-                                 <div class="word-es">${w.translation}</div>
+                                <div class="word-q">${this.highlightMatch(w.verb, filter)}</div>
+                                 <div class="word-es">${this.highlightMatch(w.translation, filter)}</div>
+                                ${w.definition ? `
+                                    <div class="word-definition" style="font-size: 0.85em; color: var(--ink-light); margin-top: 4px; font-style: italic; line-height: 1.3;">${this.highlightMatch(w.definition, filter)}</div>
+                                ` : ''}
                                 ${sentenceExample ? `
                                     <div class="word-example">
-                                        ${sentenceExample.text} ${this.getSentenceEmojis(sentenceExample.text)} - <em>${sentenceExample.trans || ''}</em>
+                                        ${escapedSentence} ${this.getSentenceEmojis(sentenceExample.text)} - <em>${escapedSentenceTrans}</em>
                                     </div>
                                 ` : ''}
                             </div>
@@ -274,10 +367,16 @@ const DICTIONARY = {
     
     setupSearch() {
         const input = document.getElementById('dict-search');
-        if (!input) return;
+        if (!input || input.dataset.listener) return;
+        
+        let debounceTimer;
         input.addEventListener('input', (e) => {
-            this.render(e.target.value);
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(() => {
+                this.render(e.target.value);
+            }, 250);
         });
+        input.dataset.listener = "true";
     },
     
     speak(text) {
@@ -306,11 +405,118 @@ const DICTIONARY = {
         this.render(searchInput ? searchInput.value : '');
     },
 
+    promptCustomEmoji(id) {
+        const item = this.data[id];
+        if (!item) return;
+        
+        // Eliminar selector previo si existe
+        const existing = document.getElementById('emoji-picker-overlay');
+        if (existing) existing.remove();
+
+        const overlay = document.createElement('div');
+        overlay.id = 'emoji-picker-overlay';
+        overlay.className = 'emoji-picker-overlay';
+        
+        overlay.innerHTML = `
+            <div class="emoji-picker-window">
+                <div class="emoji-picker-header">
+                    <h3 style="margin:0; font-size:16px;">Emoji para "${item.verb}"</h3>
+                    <button onclick="this.closest('.emoji-picker-overlay').remove()" style="background:none; border:none; font-size:24px; cursor:pointer; color:var(--ink-light); line-height:1;">&times;</button>
+                </div>
+                <div class="emoji-grid">
+                    ${this.EMOJI_PICKER_OPTIONS.map(e => `<div class="emoji-grid-item" onclick="DICTIONARY.selectEmoji(${id}, '${e}')">${e}</div>`).join('')}
+                </div>
+                <div style="margin-top: 15px; display: flex;">
+                    <button class="btn-secondary" style="width:100%; padding:10px; border-radius:12px;" onclick="DICTIONARY.selectEmoji(${id}, null)">Restaurar Original</button>
+                </div>
+            </div>
+        `;
+
+        overlay.onclick = (e) => { if (e.target === overlay) overlay.remove(); };
+        document.body.appendChild(overlay);
+    },
+
+    selectEmoji(id, emoji) {
+        if (typeof AUDIO !== 'undefined') AUDIO.playPop();
+        
+        const item = this.data[id];
+        if (item && window.STATE) {
+            window.STATE.setCustomEmoji(item.verb, emoji);
+            this.render(document.getElementById('dict-search')?.value || '');
+        }
+        const overlay = document.getElementById('emoji-picker-overlay');
+        if (overlay) overlay.remove();
+    },
+
+    startRandomReview() {
+        this.isRandomReview = true;
+        const btn = document.getElementById('random-repasito-btn');
+        if (btn) {
+            btn.classList.add('spin');
+            setTimeout(() => btn.classList.remove('spin'), 600);
+        }
+
+        const progress = window.STATE ? window.STATE.unitProgress : {};
+        const unlockedWords = this.data.filter(item => item.unit && progress[item.unit.trim()]);
+        
+        if (unlockedWords.length === 0) {
+            return alert("Sigue aprendiendo en el mapa para desbloquear palabras para tu Repasito.");
+        }
+        
+        const randomWord = unlockedWords[Math.floor(Math.random() * unlockedWords.length)];
+        this.srsQueue = [randomWord];
+        
+        this.renderSRSUI();
+        this.nextCard();
+        this.speak(randomWord.verb);
+    },
+    
+    // --- Lógica para buscar palabras en cuentos ---
+    processStoryContext() {
+        if (!this.data || this.data.length === 0 || !STORIES_DATA || STORIES_DATA.length === 0) {
+            return;
+        }
+
+        this.data.forEach(dictItem => {
+            let contextStrings = new Set();
+            const dictVerb = this.normalizeText(dictItem.verb);
+            const dictTranslation = this.normalizeText(dictItem.translation);
+            if (!dictVerb && !dictTranslation) return;
+
+            // Regex para evitar falsos positivos en español con palabras cortas (ej: "yo" no debe matchear "leyó")
+            const esRegex = dictTranslation.length > 0 && dictTranslation.length < 4 
+                ? new RegExp(`\\b${dictTranslation}\\b`, 'i') 
+                : null;
+
+            STORIES_DATA.forEach(story => {
+                let wordFoundInStory = false;
+                story.scenes.forEach(scene => {
+                    if (scene.type === 'text' && !wordFoundInStory) {
+                        const qText = this.normalizeText(scene.q || "");
+                        const eText = this.normalizeText(scene.e || "");
+                        
+                        const matchQ = dictVerb && qText.includes(dictVerb);
+                        const matchE = esRegex ? esRegex.test(eText) : (dictTranslation && eText.includes(dictTranslation));
+
+                        if (matchQ || matchE) {
+                            wordFoundInStory = true;
+                            contextStrings.add(story.title);
+                            contextStrings.add(story.subtitle);
+                        }
+                    }
+                });
+            });
+            dictItem.storyContext = Array.from(contextStrings).join(' ');
+        });
+    },
+
     // --- LÓGICA SRS (Flashcards Anki) ---
     srsQueue: [],
+    isRandomReview: false,
     currentCard: null,
 
     startSRS() {
+        this.isRandomReview = false;
         const progress = window.STATE ? window.STATE.unitProgress : {};
         const unlockedWords = this.data.filter(item => item.unit && progress[item.unit.trim()]);
         
@@ -342,6 +548,7 @@ const DICTIONARY = {
                     <div class="card-face card-back">
                         <div id="srs-img-container" style="margin-bottom: 10px;"></div>
                         <div class="fc-answer" id="srs-answer"></div>
+                        <div id="srs-definition" style="font-size: 14px; color: var(--ink-light); margin: 8px 0; font-style: italic; max-width: 85%; line-height: 1.4;"></div>
                         <button class="word-btn" style="font-size:24px; margin-bottom: 10px" id="srs-speak" title="Escuchar">🔊</button>
                     </div>
                 </div>
@@ -359,9 +566,13 @@ const DICTIONARY = {
 
     nextCard() {
         if (this.srsQueue.length === 0) {
-            alert("¡Repaso terminado! Ganaste 10 XP.");
-            if(window.STATE) {
-                window.STATE.addXP(10);
+            if (!this.isRandomReview) {
+                alert("¡Repaso terminado! Ganaste 10 XP.");
+                if(window.STATE) {
+                    window.STATE.addXP(10);
+                }
+            } else {
+                alert("¡Repasito terminado!");
             }
             this.closeSRS();
             return;
@@ -376,43 +587,32 @@ const DICTIONARY = {
         document.getElementById('srs-ask').textContent = this.currentCard.ask || this.currentCard.translation;
         document.getElementById('srs-answer').textContent = this.currentCard.answer || this.currentCard.verb;
         
+        const defEl = document.getElementById('srs-definition');
+        if (defEl) defEl.textContent = this.currentCard.definition || '';
+        
         // Imagen en el reverso con la misma lógica que el Diccionario
         const imgContainer = document.getElementById('srs-img-container');
-        const imgUrl = this.IMAGE_MAPPING[this.currentCard.verb] || this.getEntryImage(this.currentCard);
+        const imgUrl = this.IMAGE_MAPPING[this.normalizeText(this.currentCard.verb)] || this.getEntryImage(this.currentCard);
+        const fallbackIcon = this.getFallbackIcon(this.currentCard.verb, this.currentCard.tags);
 
-        // Lógica de iconos fallback (la misma que en el render principal)
-        const quechuaText = (this.currentCard.verb || "").toLowerCase();
-        let icon = '📖';
-        if (quechuaText.includes('inti')) icon = '☀️';
-        else if (quechuaText.includes('para')) icon = '🌧️';
-        else if (quechuaText.includes('chiri')) icon = '❄️';
-        else if (quechuaText.includes('rupha')) icon = '🔥';
-        else if (quechuaText.includes('mayu')) icon = '🌊';
-        else if (quechuaText.includes('orqo')) icon = '🏔️';
-        else if (quechuaText.includes('alqo')) icon = '🐶';
-        else if (quechuaText.includes('mishi')) icon = '🐱';
-        else if (quechuaText.includes('wasi')) icon = '🏠';
-        else if (quechuaText.includes('maki')) icon = '✋';
-        else if (quechuaText.includes('chakra')) icon = '🌽';
+        if (!imgContainer) return;
+        imgContainer.innerHTML = '';
 
-        if (imgContainer) {
-            imgContainer.innerHTML = '';
-            if (imgUrl) {
-                const imgEl = document.createElement('img');
-                imgEl.src = imgUrl;
-                imgEl.style.maxWidth = '120px';
-                imgEl.style.maxHeight = '120px';
-                imgEl.style.borderRadius = '12px';
-                imgEl.style.border = '2px solid var(--border)';
-                imgEl.style.boxShadow = 'var(--duo-shadow-border)';
-                imgEl.alt = this.currentCard.verb || 'Ilustracion de vocabulario';
-                imgEl.addEventListener('error', () => {
-                    imgContainer.innerHTML = `<div style="font-size: 60px;">${icon}</div>`;
-                });
-                imgContainer.appendChild(imgEl);
-            } else {
-                imgContainer.innerHTML = `<div style="font-size: 60px;">${icon}</div>`;
-            }
+        if (imgUrl) {
+            const imgEl = document.createElement('img');
+            imgEl.src = imgUrl;
+            imgEl.style.maxWidth = '120px';
+            imgEl.style.maxHeight = '120px';
+            imgEl.style.borderRadius = '12px';
+            imgEl.style.border = '2px solid var(--border)';
+            imgEl.style.boxShadow = 'var(--duo-shadow-border)';
+            imgEl.alt = this.currentCard.verb || 'Ilustracion de vocabulario';
+            imgEl.addEventListener('error', () => {
+                imgContainer.innerHTML = `<div style="font-size: 60px;">${fallbackIcon}</div>`;
+            });
+            imgContainer.appendChild(imgEl);
+        } else {
+            imgContainer.innerHTML = `<div style="font-size: 60px;">${fallbackIcon}</div>`;
         }
         
         document.getElementById('srs-speak').onclick = (e) => {

@@ -16,6 +16,19 @@ const RUWAY_TARGETS = {
     { q: "paykunaqa kusisqa kashanku.", es: "Ellos/as están contentos/as." },
     { q: "noqaykoqa sayk'usqa kashayku.", es: "Nosotros (excl.) estamos cansados." },
     { q: "¿payqa phiñasqachu?", es: "¿Él/ella está enojado/a?" }
+  ],
+  vb: [
+    { q: "Yachani.", es: "Yo sé." },
+    { q: "Yacharqa.", es: "Él supo." },
+    { q: "Risun.", es: "Nosotros iremos (inclusivo)." },
+    { q: "Parlanki.", es: "Tú hablas." },
+    { q: "Purinku.", es: "Ellos caminan." },
+    { q: "Llank'asaj.", es: "Yo trabajaré." },
+    { q: "mana yachanichu.", es: "No sé." },
+    { q: "¿yachankichu?", es: "¿Sabes?" },
+    { q: "mana rerqanichu.", es: "No fui." },
+    { q: "¿kutimunqachu?", es: "¿Volverá?" },
+    { q: "mana llank'asajchu.", es: "No trabajaré." }
   ]
 };
 
@@ -63,6 +76,10 @@ function validateRuway(builderId) {
     let current = "";
     if (builderId === 'gb1') current = buildGrammarSentences(grammarBuilderState).qSentence;
     if (builderId === 'gb2') current = buildGrammarBuilder2Sentence(grammarBuilder2State).qSentence;
+    if (builderId === 'vb') {
+        const verbo = vbVerbos[vbVerbActivo];
+        current = vbBuildSentence(verbo, vbPersonaActiva, vbTiempoActivo, vbNegative, vbQuestion).qSentence;
+    }
 
     const targets = RUWAY_TARGETS[builderId] || [];
     const isCorrect = targets.some(t => t.q.toLowerCase() === current.toLowerCase());
@@ -158,14 +175,25 @@ function newExample2() {
   const built = buildGrammarBuilder2Sentence(snap);
   const el = document.getElementById('gb2-example-text'); 
   if (el) el.innerHTML = `<span style="color:var(--blue);font-size:18px;">${built.qSentence}</span><br><span style="color:var(--ink-light);font-size:14px;font-weight:500;">${built.esSentence}</span>`;
+
+  // Asegurar que los chips seleccionados aleatoriamente sean visibles
+  document.querySelectorAll('.gb2-chip.active').forEach(chip => ensureActiveVisible(chip.parentElement));
 }
 
 function initGrammarBuilder2() {
   document.querySelectorAll('.gb2-chip').forEach(chip => {
     chip.addEventListener('click', () => {
-      const p = { type: chip.dataset.gb2Type || '', value: chip.dataset.value || '', esSubj: chip.dataset.esSubj || '', esCop: chip.dataset.esCop || '', ka: chip.dataset.ka || '', isPlural: chip.dataset.isPlural || '', esSing: chip.dataset.esSing || '', esPl: chip.dataset.esPl || '' };
+      const type = chip.dataset.gb2Type;
+      // Remover activo de otros del mismo tipo
+      document.querySelectorAll(`.gb2-chip[data-gb2-type="${type}"]`).forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+
+      const p = { type: type || '', value: chip.dataset.value || '', esSubj: chip.dataset.esSubj || '', esCop: chip.dataset.esCop || '', ka: chip.dataset.ka || '', isPlural: chip.dataset.isPlural || '', esSing: chip.dataset.esSing || '', esPl: chip.dataset.esPl || '' };
       if (p.type === 'pron') setGrammarBuilder2Slot('pron', p);
       if (p.type === 'adj')  setGrammarBuilder2Slot('adj', p);
+      
+      if (typeof AUDIO !== 'undefined') AUDIO.playTick();
+      ensureActiveVisible(chip.parentElement);
     });
   });
   updateGrammarBuilder2Preview();
@@ -266,14 +294,25 @@ function newExample1() {
   const built = buildGrammarSentences(snap);
   const el = document.getElementById('gb1-example-text'); 
   if (el) el.innerHTML = `<span style="color:var(--gold-dark);font-size:18px;">${built.qSentence}</span><br><span style="color:var(--ink-light);font-size:14px;font-weight:500;">${built.esSentence}</span>`;
+
+  // Asegurar que los chips seleccionados aleatoriamente sean visibles
+  document.querySelectorAll('.gb-chip.active').forEach(chip => ensureActiveVisible(chip.parentElement));
 }
 
 function initGrammarBuilder() {
   document.querySelectorAll('.gb-chip[data-type]').forEach(chip => {
     chip.addEventListener('click', () => {
-      const p = { type: chip.dataset.type || '', value: chip.dataset.value || '', es: chip.dataset.es || '', artSing: chip.dataset.artSing || '', esSing: chip.dataset.esSing || '', esPl: chip.dataset.esPl || '' };
+      const type = chip.dataset.type;
+      // Remover activo de otros del mismo tipo
+      document.querySelectorAll(`.gb-chip[data-type="${type}"]`).forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+
+      const p = { type: type || '', value: chip.dataset.value || '', es: chip.dataset.es || '', artSing: chip.dataset.artSing || '', esSing: chip.dataset.esSing || '', esPl: chip.dataset.esPl || '' };
       if (p.type === 'demo') setGrammarBuilderSlot('demo', p);
       if (p.type === 'noun') setGrammarBuilderSlot('noun', p);
+
+      if (typeof AUDIO !== 'undefined') AUDIO.playTick();
+      ensureActiveVisible(chip.parentElement);
     });
   });
   updateGrammarBuilderPreview();
@@ -374,6 +413,8 @@ function sfChipClick(sufijo) {
   if (!sfFocusedSlot) return;
   if (!sfState[sfFocusedSlot]) sfState[sfFocusedSlot] = { city: '', suffix: '' };
   sfState[sfFocusedSlot].suffix = sufijo;
+  ensureActiveVisible(document.querySelector('.sufijo-draggable[data-sufijo="'+sufijo+'"]')?.parentElement);
+  if (typeof AUDIO !== 'undefined') AUDIO.playTick();
   const cityInput = document.getElementById('city-' + sfFocusedSlot);
   if (cityInput) sfState[sfFocusedSlot].city = cityInput.value;
   const display = document.getElementById('suffix-display-' + sfFocusedSlot);
@@ -561,6 +602,8 @@ function renderYanapaActors() {
       updateYanapaPreview();
     });
   });
+  ensureActiveVisible(lane);
+  setupRuwayScrollHints();
 }
 
 function updateYanapaPreview() {
@@ -573,6 +616,7 @@ function updateYanapaPreview() {
 
   document.querySelectorAll('.yanapa-target-chip').forEach(chip => {
     chip.classList.toggle('active', chip.dataset.yanapaTarget === yanapaState.targetId);
+    if (chip.classList.contains('active')) ensureActiveVisible(chip.parentElement);
   });
 }
 
@@ -616,7 +660,7 @@ function initYanapaBuilder() {
 // Para cambiar la contraseña:
 //   1. Calculá el nuevo hash en: https://emn178.github.io/online-tools/sha256.html
 //   2. Reemplazá el valor de PR_TEACHER_HASH abajo.
-const PR_TEACHER_HASH = 'ff74dd8d9c182def52301e774fe1e2f90acf4fb23e415606867bcf6a543c7507';
+const PR_TEACHER_HASH = window.RUWAY_TEACHER_HASH || '';
 // Pegá aquí la configuración de tu proyecto Firebase.
 // Si lo preferís, también podés cargarla antes de este script en window.RUWAY_FIREBASE_CONFIG.
 const RUWAY_FIREBASE_CONFIG = window.RUWAY_FIREBASE_CONFIG || {
@@ -838,6 +882,11 @@ function prCloseLogin() {
 }
 
 async function prSubmitLogin() {
+  if (!PR_TEACHER_HASH) {
+    const err = document.getElementById('pr-login-error');
+    if (err) err.textContent = '⚠️ Modo docente desactivado. Configurá window.RUWAY_TEACHER_HASH para habilitarlo.';
+    return;
+  }
   const pwd = document.getElementById('pr-login-pwd').value;
   const err = document.getElementById('pr-login-error');
   const hash = await prHashInput(pwd);
@@ -1101,6 +1150,8 @@ function posRender() {
       </button>
     `;
   }).join('');
+  ensureActiveVisible(grid);
+  setupRuwayScrollHints();
 }
 
 function initPosesivos() {
@@ -1234,6 +1285,37 @@ const vbTiempos = [
 let vbVerbActivo  = 0;   // índice en vbVerbos
 let vbTiempoActivo = 0;  // índice en vbTiempos (0=pres,1=cont,2=pas,3=fut)
 let vbPersonaActiva = 'noqa';
+let vbNegative = false;
+let vbQuestion = false;
+
+function vbToggle(key) {
+  if (key === 'neg') vbNegative = !vbNegative;
+  if (key === 'pregunta') vbQuestion = !vbQuestion;
+  const negBtn = document.getElementById('vb-tog-neg');
+  const qBtn = document.getElementById('vb-tog-pregunta');
+  if (negBtn) negBtn.classList.toggle('active', vbNegative);
+  if (qBtn) qBtn.classList.toggle('active', vbQuestion);
+  vbRender();
+}
+
+function vbBuildSentence(verbo, personaId, tiempoIdx, neg, q) {
+  const forma = vbConjugar(verbo, personaId, tiempoIdx);
+  let qBody = forma;
+  if (neg && q) qBody = `manachu ${forma}`;
+  else if (neg) qBody = `mana ${forma}chu`;
+  else if (q) qBody = `${forma}chu`;
+
+  const qSentence = q ? `¿${qBody}?` : `${qBody}.`;
+
+  const tiempo = vbTiempos[tiempoIdx];
+  const pronEs = vbTradEs[personaId];
+  const pronLabel = pronEs[tiempo.id];
+  const tradVerboRaw = vbGetTrad(verbo, personaId, tiempo.id);
+  const esBody = `${pronLabel} ${neg ? 'no ' : ''}${tradVerboRaw}`;
+  const esSentence = q ? `¿${esBody}?` : `${esBody}.`;
+
+  return { qSentence, esSentence: esSentence.charAt(0).toUpperCase() + esSentence.slice(1) };
+}
 
 // Aplica reglas fonológicas sobre la vocal final de la raíz:
 //   u → o  cuando el sufijo empieza con 'rqa' o 'nqa'
@@ -1266,6 +1348,7 @@ function vbSetVerb(idx) {
   document.querySelectorAll('.vb-verb-btn').forEach((b, i) =>
     b.classList.toggle('active', i === idx)
   );
+  ensureActiveVisible(document.querySelector('.vb-verb-btn.active')?.parentElement);
   vbRender();
 }
 
@@ -1274,6 +1357,7 @@ function vbSetTiempo(idx) {
   [0,1,2,3].forEach(i =>
     document.getElementById('vb-t-' + i).classList.toggle('active', i === idx)
   );
+  ensureActiveVisible(document.getElementById('vb-t-' + idx)?.parentElement);
   vbRender();
 }
 
@@ -1287,15 +1371,14 @@ function vbRender() {
   const tiempo  = vbTiempos[vbTiempoActivo];
   const persona = vbPersonas.find(p => p.id === vbPersonaActiva);
 
-  // Oración activa
-  const forma = vbConjugar(verbo, vbPersonaActiva, vbTiempoActivo);
-  const pronEs = vbTradEs[vbPersonaActiva];
-  const pronLabel = pronEs[tiempo.id];
-  const formaCapital = forma.charAt(0).toUpperCase() + forma.slice(1);
+  // Oración construida
+  const built = vbBuildSentence(verbo, vbPersonaActiva, vbTiempoActivo, vbNegative, vbQuestion);
 
-  document.getElementById('vb-output-q').textContent    = formaCapital + '.';
-  document.getElementById('vb-output-es').textContent   = tiempo.labelEs(pronLabel, verbo, vbPersonaActiva);
+  document.getElementById('vb-output-q').textContent    = built.qSentence;
+  document.getElementById('vb-output-es').textContent   = built.esSentence;
   document.getElementById('vb-tiempo-label').textContent = tiempo.label + ' — ' + verbo.inf + ' (' + verbo.es + ')';
+
+  renderTargetSentences('vb');
 
   // Grid: todas las personas
   const grid = document.getElementById('vb-grid');
@@ -1314,6 +1397,19 @@ function vbRender() {
       </button>
     `;
   }).join('');
+  ensureActiveVisible(grid);
+  setupRuwayScrollHints();
+}
+
+function vbReset() {
+    vbSetVerb(0);
+    vbSetTiempo(0);
+    vbSetPersona('noqa');
+    vbNegative = false;
+    vbQuestion = false;
+    document.getElementById('vb-tog-neg')?.classList.remove('active');
+    document.getElementById('vb-tog-pregunta')?.classList.remove('active');
+    if (typeof AUDIO !== 'undefined') AUDIO.playPop();
 }
 
 function initVerbos() {
@@ -1327,6 +1423,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initYanapaBuilder();
   initPosesivos();
   initVerbos();
+  setupRuwayScrollHints();
   // CSS para hueco activo en sufijos
   const style = document.createElement('style');
   style.textContent = `.sufijo-slot.sf-focused { border-color: var(--blue) !important; background: var(--blue-light) !important; }`;
@@ -1339,7 +1436,78 @@ function showRuwayFeedback(id, message, type) {
   el.textContent = message;
   el.className = 'ruway-feedback ' + type;
   el.style.display = 'block';
+  el.style.opacity = '1';
+  
   setTimeout(() => { 
-    el.style.display = 'none';
-  }, 4000);
+    el.style.opacity = '0';
+    setTimeout(() => { el.style.display = 'none'; }, 500);
+  }, 3500);
+}
+
+/* Función para asegurar que el elemento activo esté visible en su carril */
+function ensureActiveVisible(container) {
+    if (!container) return;
+    const active = container.querySelector('.active') || container.querySelector('.selected');
+    if (active) {
+        active.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    }
+}
+
+/* Función para añadir indicadores visuales (flechas) a los carriles de scroll */
+function setupRuwayScrollHints() {
+    const scrollTargets = [
+        '.gb-scroll-lane', 
+        '.gb-chip-wrap', 
+        '.grid-controls', 
+        '.gb-toggles'
+    ];
+    
+    document.querySelectorAll(scrollTargets.join(', ')).forEach(el => {
+        // Si ya tiene el contenedor o no es scrollable, saltar
+        if (el.parentNode.classList.contains('scroll-hint-container')) return;
+        
+        const wrapper = document.createElement('div');
+        wrapper.className = 'scroll-hint-container';
+        el.parentNode.insertBefore(wrapper, el);
+        wrapper.appendChild(el);
+        
+        // Flecha Derecha
+        const arrowRight = document.createElement('div');
+        arrowRight.className = 'scroll-hint-arrow scroll-hint-arrow-right';
+        arrowRight.innerHTML = '›';
+
+        arrowRight.addEventListener('click', () => {
+            el.scrollBy({ left: 200, behavior: 'smooth' });
+            if (typeof AUDIO !== 'undefined') AUDIO.playTick();
+        });
+
+        // Flecha Izquierda
+        const arrowLeft = document.createElement('div');
+        arrowLeft.className = 'scroll-hint-arrow scroll-hint-arrow-left';
+        arrowLeft.innerHTML = '‹';
+
+        arrowLeft.addEventListener('click', () => {
+            el.scrollBy({ left: -200, behavior: 'smooth' });
+            if (typeof AUDIO !== 'undefined') AUDIO.playTick();
+        });
+
+        wrapper.appendChild(arrowRight);
+        wrapper.appendChild(arrowLeft);
+        
+        const updateArrows = () => {
+            // Mostrar flecha derecha si hay contenido adelante
+            const hasMoreRight = el.scrollWidth > (el.clientWidth + el.scrollLeft + 15);
+            arrowRight.style.opacity = hasMoreRight ? '1' : '0';
+
+            // Mostrar flecha izquierda si se ha desplazado más de 15px a la derecha
+            const hasMoreLeft = el.scrollLeft > 15;
+            arrowLeft.style.opacity = hasMoreLeft ? '1' : '0';
+        };
+        
+        el.addEventListener('scroll', updateArrows);
+        window.addEventListener('resize', updateArrows);
+        // Observer para cambios en el contenido interno (dinámico)
+        new MutationObserver(updateArrows).observe(el, { childList: true, subtree: true });
+        setTimeout(updateArrows, 300);
+    });
 }

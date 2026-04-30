@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Yachakuna - Aprende Quechua</title>
     <link rel="manifest" href="manifest.json">
     <link rel="stylesheet" href="css/variables.css">
@@ -54,12 +54,28 @@
 
         <!-- Tab 2: Diccionario / Vocabulario -->
         <section id="tab-dictionary" class="view-section">
-            <div class="search-bar">
-                <input type="text" id="dict-search" placeholder="Buscar en quechua o español...">
-                <button id="search-btn">🔍</button>
+            <div class="dictionary-header" style="padding: 16px; background: var(--paper); border-bottom: 2px solid var(--border); position: sticky; top: 0; z-index: 10;">
+                <h2 style="margin-bottom: 12px; font-family: 'Fraunces', serif;">📚 Vocabulario <span id="dict-results-count" style="font-size: 0.6em; opacity: 0.6; vertical-align: middle;"></span></h2>
+                <div class="search-bar" style="display: flex; gap: 8px; margin-bottom: 12px;">
+                    <div style="position: relative; flex: 1; display: flex; align-items: center;">
+                        <input type="text" id="dict-search" placeholder="Ej: 'saludo', 'verbo', 'casa'..." style="width: 100%; padding: 12px 40px 12px 16px; border-radius: 12px; border: 2px solid var(--border); font-family: inherit; font-size: 15px; outline: none; background: var(--background); color: var(--ink);">
+                        <button id="clear-search-btn" aria-label="Limpiar búsqueda" style="display: none; position: absolute; right: 10px; background: transparent; border: none; font-size: 24px; cursor: pointer; color: var(--ink-light); line-height: 1;">&times;</button>
+                    </div>
+                    <button id="search-btn" class="gb-toggle action" aria-label="Buscar en vocabulario" style="margin: 0; padding: 0 20px; height: auto;">🔍</button>
+                    <button id="random-repasito-btn" class="gb-toggle" aria-label="Iniciar repasito aleatorio" style="margin: 0; padding: 0 12px; height: auto; background: var(--bolivia-yellow); border-color: var(--gold-dark); font-size: 20px;" title="Repasito aleatorio">🎲</button>
+                </div>
+                <div class="filter-chips" id="dict-filter-chips">
+                    <button class="chip active" data-filter="all">Todos</button>
+                    <button class="chip" data-filter="Conversación">Frases</button>
+                    <button class="chip" data-filter="Sustantivo">Sustantivos</button>
+                    <button class="chip" data-filter="Verbo">Verbos</button>
+                    <button class="chip" data-filter="Sufijo">Sufijos</button>
+                    <button class="chip" data-filter="Pronombre">Pronombres</button>
+                    <button class="chip" data-filter="Adjetivo">Adjetivos</button>
+                </div>
             </div>
             
-            <div id="dict-container">
+            <div id="dict-container" style="padding: 16px;">
                 <!-- Inyectado por dictionary.js -->
             </div>
         </section>
@@ -281,6 +297,17 @@
                                         <!-- renderizado por JS -->
                                     </div>
                                 </div>
+
+                                <div class="gb-toggles">
+                                    <button type="button" id="vb-tog-neg" class="gb-toggle" onclick="vbToggle('neg')">Negación</button>
+                                    <button type="button" id="vb-tog-pregunta" class="gb-toggle" onclick="vbToggle('pregunta')">Pregunta</button>
+                                    <button type="button" class="gb-toggle action" onclick="validateRuway('vb')">Validar</button>
+                                    <button type="button" class="gb-toggle reset" onclick="vbReset()">↺ Reiniciar</button>
+                                </div>
+                                <div id="vb-feedback" class="ruway-feedback"></div>
+                                
+                                <!-- Lista de objetivos -->
+                                <div id="vb-targets" class="target-list-container"></div>
                             </div>
                         </div>
 
@@ -342,6 +369,7 @@
 
                                 <div class="control-group">
                                     <label class="gb-dropzone-title">¿Quién realiza la acción?</label>
+                                    <div id="yanapa-actor-hint" style="font-size: 11px; color: var(--ink-light); margin-bottom: 8px; font-weight: 700; text-transform: uppercase;"></div>
                                     <div class="gb-scroll-lane" id="yanapa-actor-lane"></div>
                                 </div>
 
@@ -385,15 +413,29 @@
                 <h3 style="margin-top: 0; font-family: 'Fraunces', serif;">⚙️ Configuración</h3>
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
                     <span style="font-weight: 700; color: var(--ink);">Efectos de sonido</span>
-                    <button id="toggle-sounds-btn" class="gb-toggle" onclick="STATE.toggleSounds()" style="margin: 0; width: auto; padding: 8px 16px; font-weight: 900;">
+                    <button id="toggle-sounds-btn" class="gb-toggle" style="margin: 0; width: auto; padding: 8px 16px; font-weight: 900;">
                         Cargando...
                     </button>
                 </div>
-                <div style="display: flex; justify-content: space-between; align-items: center;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
                     <span style="font-weight: 700; color: var(--ink);">Apariencia</span>
-                    <button id="toggle-theme-btn" class="gb-toggle" onclick="STATE.toggleTheme()" style="margin: 0; width: auto; padding: 8px 16px; font-weight: 900;">
+                    <button id="toggle-theme-btn" class="gb-toggle" style="margin: 0; width: auto; padding: 8px 16px; font-weight: 900;">
                         Cargando...
                     </button>
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border); padding-top: 12px;">
+                    <span style="font-weight: 700; color: var(--ink);">Contenido</span>
+                    <button id="refresh-data-btn" class="gb-toggle action" style="margin: 0; width: auto; padding: 8px 16px; font-weight: 900;">
+                        🔄 Actualizar
+                    </button>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 12px; border-top: 1px solid var(--border); padding-top: 12px;">
+                    <span style="font-weight: 700; color: var(--ink);">Copia de Seguridad</span>
+                    <div style="display: flex; gap: 8px;">
+                        <button id="export-progress-btn" class="gb-toggle" style="flex: 1; margin: 0; padding: 8px; font-weight: 900; background: var(--blue-light); border-color: var(--blue); color: var(--blue-dark);">📥 Exportar</button>
+                        <button id="import-progress-btn" class="gb-toggle" style="flex: 1; margin: 0; padding: 8px; font-weight: 900; background: var(--paper); border-color: var(--border); color: var(--ink);">📤 Importar</button>
+                        <input type="file" id="import-file-input" accept=".json" style="display: none;">
+                    </div>
                 </div>
             </div>
 
@@ -448,16 +490,15 @@
     <script src="js/achievements.js"></script>
     <script src="js/guide.js"></script>
     <script>
-        /*
-        // Descomentar al subir a un servidor web para activar PWA
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
+                const isHttp = window.location.protocol === 'http:' || window.location.protocol === 'https:';
+                if (!isHttp) return;
                 navigator.serviceWorker.register('./sw.js')
-                .then(reg => console.log('ServiceWorker registrado', reg.scope))
-                .catch(err => console.log('ServiceWorker error', err));
+                    .then(reg => console.log('ServiceWorker registrado', reg.scope))
+                    .catch(err => console.log('ServiceWorker error', err));
             });
         }
-        */
     </script>
 </body>
 </html>

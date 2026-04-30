@@ -128,9 +128,13 @@
     display: flex;
     gap: 8px;
     overflow-x: auto;
-    padding-bottom: 8px;
+    padding: 8px 15px 15px; /* Espacio extra para sombras y visibilidad */
+    margin: 0 -15px;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
+    /* Máscara de degradado para indicar scroll */
+    mask-image: linear-gradient(to right, transparent, black 15px, black calc(100% - 15px), transparent);
+    -webkit-mask-image: linear-gradient(to right, transparent, black 15px, black calc(100% - 15px), transparent);
 }
 #tab-ruway .gb-scroll-lane::-webkit-scrollbar { display: none; }
 
@@ -185,10 +189,17 @@
 /* ── Wrap de chips (flujo de líneas) ── */
 #tab-ruway .gb-chip-wrap {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    overflow-x: auto;
     gap: 8px;
     margin-top: 4px;
+    padding: 8px 15px 15px;
+    margin: 0 -15px;
+    scrollbar-width: none;
+    mask-image: linear-gradient(to right, transparent, black 15px, black calc(100% - 15px), transparent);
+    -webkit-mask-image: linear-gradient(to right, transparent, black 15px, black calc(100% - 15px), transparent);
 }
+#tab-ruway .gb-chip-wrap::-webkit-scrollbar { display: none; }
 
 /* ── Botones de lugar / persona (pos-noun-btn) ── */
 #tab-ruway .pos-noun-btn {
@@ -206,6 +217,8 @@
     flex-direction: column;
     align-items: center;
     gap: 2px;
+    flex-shrink: 0;
+    white-space: nowrap;
     transition: all 0.12s;
 }
 #tab-ruway .pos-noun-btn small {
@@ -225,11 +238,18 @@
 
 /* ── Grid de personas (pos-grid, vb-grid) ── */
 #tab-ruway .grid-controls {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
     gap: 8px;
     margin-top: 6px;
+    padding: 8px 15px 15px;
+    margin: 0 -15px;
+    scrollbar-width: none;
+    mask-image: linear-gradient(to right, transparent, black 15px, black calc(100% - 15px), transparent);
+    -webkit-mask-image: linear-gradient(to right, transparent, black 15px, black calc(100% - 15px), transparent);
 }
+#tab-ruway .grid-controls::-webkit-scrollbar { display: none; }
 
 /* ── Botones de verbo ── */
 #tab-ruway .vb-verb-btn {
@@ -269,11 +289,18 @@
 /* ── Botones toggle (Plural, Negación, Tiempo...) ── */
 #tab-ruway .gb-toggles {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    overflow-x: auto;
     gap: 8px;
     margin-top: 14px;
     margin-bottom: 4px;
+    padding: 8px 15px 15px;
+    margin: 0 -15px;
+    scrollbar-width: none;
+    mask-image: linear-gradient(to right, transparent, black 15px, black calc(100% - 15px), transparent);
+    -webkit-mask-image: linear-gradient(to right, transparent, black 15px, black calc(100% - 15px), transparent);
 }
+#tab-ruway .gb-toggles::-webkit-scrollbar { display: none; }
 #tab-ruway .gb-toggles.compact { margin-top: 8px; margin-bottom: 0; }
 
 #tab-ruway .gb-toggle {
@@ -287,6 +314,7 @@
     font-weight: 800;
     color: #6a5c44;
     cursor: pointer;
+    flex-shrink: 0;
     transition: all 0.12s;
     white-space: nowrap;
 }
@@ -315,6 +343,56 @@
 }
 #tab-ruway .gb-toggle.action:hover {
     background: #2a2010;
+}
+
+/* -- Feedback de Validación -- */
+.ruway-feedback {
+    margin-top: 12px;
+    padding: 12px;
+    border-radius: 12px;
+    font-weight: 800;
+    font-size: 13px;
+    text-align: center;
+    display: none;
+    transition: opacity 0.5s ease;
+    border: 2px solid transparent;
+}
+.ruway-feedback.correct { background: #d7ffda; color: #1b5e20; border-color: #4caf50; }
+.ruway-feedback.wrong { background: #ffdde0; color: #b71c1c; border-color: #f44336; }
+.ruway-feedback.info { background: #e3f2fd; color: #0d47a1; border-color: #2196f3; }
+
+/* -- Lista de Objetivos -- */
+.target-list-container {
+    margin-top: 20px;
+    background: white;
+    border-radius: 16px;
+    padding: 14px;
+    border: 2px solid var(--border);
+}
+.target-header {
+    font-size: 11px;
+    font-weight: 900;
+    color: var(--ink-light);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+}
+.target-grid {
+    display: grid;
+    gap: 8px;
+}
+.target-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px;
+    border-radius: 10px;
+    background: var(--paper);
+    opacity: 0.7;
+}
+.target-item.done {
+    background: #f1f8e9;
+    opacity: 1;
+    border: 1px solid #c5e1a5;
 }
 
 /* ── Panel de ejemplo aleatorio ── */
@@ -452,7 +530,7 @@
 /* ── Responsive ── */
 @media (max-width: 480px) {
     #tab-ruway .grid-controls {
-        grid-template-columns: 1fr;
+        display: flex;
     }
     #tab-ruway .result-q { font-size: 19px; }
     #tab-ruway .block-title { font-size: 17px; }
@@ -475,7 +553,9 @@
     flex-direction: column;
     gap: 4px;
     transition: all 0.12s;
-    width: 100%;
+    width: auto;
+    min-width: 140px;
+    flex-shrink: 0;
 }
 #tab-ruway .pos-person-btn:hover { border-color: var(--bolivia-green); }
 #tab-ruway .pos-person-btn.active {
@@ -511,7 +591,9 @@
     flex-direction: column;
     gap: 4px;
     transition: all 0.12s;
-    width: 100%;
+    width: auto;
+    min-width: 140px;
+    flex-shrink: 0;
 }
 #tab-ruway .vb-person-btn:hover { border-color: var(--blue, #1a5fa8); }
 #tab-ruway .vb-person-btn.active {
@@ -532,3 +614,54 @@
     color: #9a8870;
 }
 #tab-ruway .vb-person-btn.active .vb-es { color: rgba(255,255,255,0.8); }
+
+/* ── Indicadores de Scroll (Flechas) ── */
+.scroll-hint-container {
+    position: relative;
+    width: 100%;
+}
+
+.scroll-hint-arrow {
+    position: absolute;
+    top: calc(50% - 4px);
+    transform: translateY(-50%);
+    width: 28px;
+    height: 28px;
+    background: white;
+    border: 2px solid var(--border);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    font-weight: 900;
+    color: var(--blue);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    z-index: 100;
+    pointer-events: auto;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.scroll-hint-arrow-right {
+    right: -5px;
+    animation: arrow-bounce-right 2s infinite;
+}
+
+.scroll-hint-arrow-left {
+    left: -5px;
+    animation: arrow-bounce-left 2s infinite;
+}
+
+@keyframes arrow-bounce-right {
+    0%, 20%, 50%, 80%, 100% { transform: translateY(-50%) translateX(0); }
+    40% { transform: translateY(-50%) translateX(4px); }
+    60% { transform: translateY(-50%) translateX(2px); }
+}
+
+@keyframes arrow-bounce-left {
+    0%, 20%, 50%, 80%, 100% { transform: translateY(-50%) translateX(0); }
+    40% { transform: translateY(-50%) translateX(-4px); }
+    60% { transform: translateY(-50%) translateX(-2px); }
+}

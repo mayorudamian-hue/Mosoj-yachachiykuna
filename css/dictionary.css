@@ -222,9 +222,7 @@
 }
 
 .fc-tag {
-    position: absolute;
-    top: 16px;
-    left: 16px;
+    position: static;
     font-size: 12px;
     font-weight: 800;
     color: #6a5c44;
@@ -232,13 +230,36 @@
     padding: 4px 8px;
     border-radius: 8px;
     border: 1px solid var(--border);
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .fc-ask {
     font-size: 28px;
     font-weight: 900;
     color: var(--ink);
-    margin-bottom: 24px;
+    margin-bottom: 0;
+    line-height: 1.2;
+}
+
+.card-front {
+    justify-content: flex-start;
+    gap: 12px;
+}
+
+.card-front .fc-ask {
+    order: 1;
+}
+
+.card-front .fc-tag {
+    order: 2;
+    align-self: center;
+}
+
+.card-front .fc-hint {
+    order: 3;
 }
 
 .fc-answer {

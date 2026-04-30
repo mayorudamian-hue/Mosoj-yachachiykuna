@@ -19,8 +19,10 @@ const STATE = {
     notifiedAchievements: [],
     completedRuwayChallenges: [],
     pinnedUnits: [],
+    customEmojis: {},
     soundsEnabled: true,
     theme: 'light',
+    lastRank: null,
 
     // Solo RAM (se restaura por sesión)
     lives: 3,
@@ -50,8 +52,10 @@ const STATE = {
             'rimay_NotifiedAch': 'notifiedAchievements',
             'rimay_PinnedUnits': 'pinnedUnits',
             'rimay_RuwayChallenges': 'completedRuwayChallenges',
+            'rimay_CustomEmojis': 'customEmojis',
             'rimay_SoundsEnabled': 'soundsEnabled',
-            'rimay_Theme': 'theme'
+            'rimay_Theme': 'theme',
+            'rimay_LastRank': 'lastRank'
         };
 
         for (let key in mappings) {
@@ -91,8 +95,10 @@ const STATE = {
         localStorage.setItem('rimay_NotifiedAch', JSON.stringify(this.notifiedAchievements));
         localStorage.setItem('rimay_PinnedUnits', JSON.stringify(this.pinnedUnits));
         localStorage.setItem('rimay_RuwayChallenges', JSON.stringify(this.completedRuwayChallenges));
+        localStorage.setItem('rimay_CustomEmojis', JSON.stringify(this.customEmojis));
         localStorage.setItem('rimay_SoundsEnabled', JSON.stringify(this.soundsEnabled));
         localStorage.setItem('rimay_Theme', JSON.stringify(this.theme));
+        localStorage.setItem('rimay_LastRank', JSON.stringify(this.lastRank));
         
         this.updateUI();
     },
@@ -133,6 +139,15 @@ const STATE = {
         this.save();
     },
 
+    setCustomEmoji(word, emoji) {
+        if (!emoji || emoji.trim() === '') {
+            delete this.customEmojis[word.toLowerCase()];
+        } else {
+            this.customEmojis[word.toLowerCase()] = emoji.trim();
+        }
+        this.save();
+    },
+
     toggleTheme() {
         this.theme = this.theme === 'light' ? 'dark' : 'light';
         this.save();
@@ -142,16 +157,17 @@ const STATE = {
     updateStudyTime(seconds) {
         this.studyTimeMs += (seconds * 1000);
         this.logDailyTime(seconds);
-        const min = Math.floor((this.studyTimeMs / 1000) / 60);
-        const sec = Math.floor((this.studyTimeMs / 1000) % 60);
+        const totalSeconds = Math.floor(this.studyTimeMs / 1000);
+        const min = Math.floor(totalSeconds / 60);
+        const sec = Math.floor(totalSeconds % 60);
         
         const timerEl = document.getElementById('study-time');
         if (timerEl) {
             timerEl.textContent = `${min.toString().padStart(2, '0')}:${sec.toString().padStart(2, '0')}`;
         }
         
-        // Guardar automáticamente cada minuto de actividad
-        if (seconds % 60 === 0) this.save();
+        // Guardar automáticamente cada minuto de actividad real acumulada
+        if (totalSeconds > 0 && totalSeconds % 60 === 0) this.save();
     },
 
     logDailyTime(seconds) {

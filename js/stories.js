@@ -3,12 +3,27 @@ const STORIES = {
     data: [],
     
     async init() {
+        const filename = 'data/Historia_Atoj_Alqo_5_partes.json';
         try {
-            // Usamos la variable global cargada desde historias.js para evitar errores CORS
-            this.data = typeof STORIES_DATA !== 'undefined' ? STORIES_DATA : [];
+            // Usamos un parámetro de versión único para asegurar que traiga el JSON más reciente
+            const response = await fetch(`${filename}?v=${Date.now()}`);
+            if (!response.ok) return;
+
+            try {
+                this.data = await response.json();
+            } catch (err) {
+                throw new Error(`Sintaxis inválida en "${filename}":\n${err.message}`);
+            }
+
+            window.STORIES_DATA = this.data;
+            
             this.renderMenu();
+            if (window.DICTIONARY && window.DICTIONARY.data.length > 0) {
+                window.DICTIONARY.processStoryContext();
+            }
         } catch (e) {
             console.error("Error loading stories data:", e);
+            throw e; // Re-lanzamos para que la UI lo capture
         }
     },
     
